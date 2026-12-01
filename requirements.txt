@@ -7,6 +7,9 @@ protobuf
 numpy
 pandas
 tqdm
+# RAG con LLM (rag.py, generator.py, config.py)
+openai
+python-dotenv
 # Troceo con chonkie (chunking.py; build_index.py --chunker sentence|recursive|semantic).
 # jsonschema es necesario para las recetas en español (from_recipe(lang='es')).
 chonkie==1.7.0

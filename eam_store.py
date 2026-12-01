@@ -5,6 +5,7 @@
 #   - La pregunta, codificada también con SONAR y cuantizada, se usa como cue: cada memoria lo
 #     puntúa con criterion='familiarity' (MemoryBank.familiarity, por defecto) o
 #     criterion='loglik' (MemoryBank.log_likelihood), y las obras se ordenan por ese puntaje.
+#   - En el RAG (rag.py), el LLM recibe el texto completo de las mejores obras (retrieve_works).
 #
 # En disco (carpeta store o store_<chunker>, ver build_index.py):
 #   memories.npz : códigos cuantizados de los fragmentos (codes) y cortes de los cuantiles (q_edges);
@@ -13,7 +14,7 @@
 
 import json
 import os
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 
 import numpy as np
 
@@ -21,6 +22,16 @@ from associative import MemoryBank
 from corpus import Chunk, Work
 
 CRITERIA = ('familiarity', 'loglik')
+
+
+@dataclass
+class Hit:
+    """Obra recuperada para el prompt del LLM."""
+    work_id: int
+    author: str
+    title: str
+    text: str
+    score: float
 
 
 class Quantizer:
@@ -77,6 +88,18 @@ class EAMStore:
         if criterion == 'loglik':
             return self.bank.log_likelihood(cue, eps=self.config['eps'])
         raise ValueError(f'Criterio desconocido: {criterion}. Disponibles: {", ".join(CRITERIA)}')
+
+    def rank_works(self, query_emb, criterion=None):
+        """(obras de mejor a peor, puntaje de cada obra)."""
+        score = self.scores(query_emb, criterion)
+        return np.argsort(-score, kind='stable'), score
+
+    def retrieve_works(self, query_emb, top_works: int, texts, criterion=None):
+        """Para el RAG: las top_works obras distintas mejor puntuadas, con su texto íntegro
+        (texts[work_id], de load_texts)."""
+        order, score = self.rank_works(query_emb, criterion)
+        return [Hit(w, self.works[w].author, self.works[w].title, texts[w], float(score[w]))
+                for w in self.distinct_works(order, top_works)]
 
     def distinct_works(self, ranked, k: int):
         """Las k primeras obras de `ranked` sin repetir texto: se salta una obra si su texto está

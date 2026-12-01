@@ -3,3 +3,6 @@ store/
 store_*/
 __pycache__/
 *.pyc
+
+# Secretos (OPENAI_API_KEY)
+.env

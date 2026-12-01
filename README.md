@@ -1,6 +1,9 @@
 # Familiaridad con Memorias Asociativas Entrópicas (EAM)
 
-Experimento de recuperación sin LLM: cada obra del corpus (693 obras de `../datasets_csv`) tiene su
+Dos partes: un **RAG con LLM** en el que las memorias asociativas sustituyen a la vector database
+(`rag.py`), y el **experimento de familiaridad**, sin LLM, con el que se eligieron sus parámetros.
+
+En el experimento, cada obra del corpus (693 obras de `../datasets_csv`) tiene su
 propia memoria asociativa entrópica, y para cada pregunta las obras se ordenan por la **familiaridad**
 de la pregunta en su memoria. Se mide si la obra correcta queda entre las primeras (obra@1, obra@3,
 obra@5) para un barrido de σ y ε, con cuatro troceos de las obras, y se compara con la similitud
@@ -39,6 +42,9 @@ ordena igual que la log-verosimilitud con ε / M. Valores por defecto: σ = 0.3,
 | `eam_store.py` | índice: cuantización por cuantiles, una memoria por obra, puntaje de las obras |
 | `build_index.py` | trocea, calcula los embeddings y guarda el índice (`store` o `store_<troceo>`) |
 | `compare_familiarity.py` | el experimento: barrido de σ y ε, obra@K y referencia coseno |
+| `rag.py` | RAG: la EAM elige las obras y el LLM responde con su texto completo |
+| `generator.py` | prompt de *augmentation* y llamada a OpenAI (streaming) |
+| `config.py`, `.env.example` | carga `OPENAI_API_KEY` y `OPENAI_MODEL` desde `.env` |
 | `make_familiarity_pdf.py` | `../FamiliaridadSigma.pdf` (troceo propio) |
 | `make_familiarity_chunkers_pdf.py` | `../FamiliaridadTroceo.pdf` (troceos de chonkie) |
 | `questions.json` | 100 preguntas; las 89 con `title` son sobre el corpus y se usan en el experimento |
@@ -56,6 +62,35 @@ pip install -r requirements.txt
 
 SONAR: el paquete oficial `sonar-space` depende de fairseq2, que no corre en Windows, así que se usa
 el port a HuggingFace con los mismos pesos (mean-pooling).
+
+## RAG con LLM
+
+```
+pregunta ──SONAR──► cue ──EAM (familiaridad)──► 3 mejores obras ──► texto completo de las obras
+         ──augmentation──► OpenAI (GPT) ──► respuesta (o "No lo sé.")
+```
+
+Hace falta una API key de OpenAI en `eam_rag/.env` (plantilla en `.env.example`; el `.env` está en
+`.gitignore`). Una variable de entorno del sistema con el mismo nombre tiene prioridad.
+
+```
+OPENAI_API_KEY=sk-proj-...
+OPENAI_MODEL=gpt-5.5        # opcional
+```
+
+```bash
+cd eam_rag
+python build_index.py                  # una vez: el índice store/ (troceo propio)
+python rag.py "¿Qué enfermedad sufre Dahlmann tras golpearse la frente?"
+python rag.py --chunker semantic "..."   # memorias de store_semantic/
+python rag.py --criterion loglik "..."   # log-verosimilitud en vez de familiaridad
+python rag.py --top-works 5 "..."        # número de obras que recibe el LLM (3 por defecto)
+python rag.py --no-llm "..."             # sólo recuperación + prompt aumentado, sin llamar al LLM
+python rag.py                            # modo interactivo
+```
+
+Las obras se eligen con el criterio, σ y ε del índice (familiaridad, 0.3 y 0.01); `--sigma` y
+`--eps` los cambian. Se saltan las obras cuyo texto ya está contenido en otra elegida.
 
 ## Reproducir el experimento
 
