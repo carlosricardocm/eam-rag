@@ -7,7 +7,9 @@ protobuf
 numpy
 pandas
 tqdm
-openai
-python-dotenv
-# Sólo para make_pdf.py (documentación en PDF).
+# Troceo con chonkie (chunking.py; build_index.py --chunker sentence|recursive|semantic).
+# jsonschema es necesario para las recetas en español (from_recipe(lang='es')).
+chonkie==1.7.0
+jsonschema
+# PDFs (make_familiarity_pdf.py, make_familiarity_chunkers_pdf.py)
 reportlab

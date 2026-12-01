@@ -93,9 +93,17 @@ def chunk_work(work: Work, max_words: int = 120, overlap: int = 1) -> list:
     return chunks
 
 
-def build_chunks(works: list, max_words: int = 120, overlap: int = 1) -> list:
+def build_chunks(works: list, max_words: int = 120, overlap: int = 1, method: str = 'propio',
+                 **kw) -> list:
+    """method: 'propio' (chunk_work, por defecto) o un chunker de chonkie: 'sentence',
+    'recursive' o 'semantic' (ver chunking.py; kw: overlap_words, threshold, ...)."""
+    if method == 'propio':
+        per_work = [chunk_work(w, max_words, overlap) for w in works]
+    else:
+        from chunking import chunk_texts
+        per_work = chunk_texts([w.text for w in works], method, max_words=max_words, **kw)
     chunks = []
-    for w in works:
-        for text in chunk_work(w, max_words, overlap):
+    for w, texts in zip(works, per_work):
+        for text in texts:
             chunks.append(Chunk(len(chunks), w.work_id, text))
     return chunks
