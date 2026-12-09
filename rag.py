@@ -25,9 +25,11 @@ from generator import MODEL, answer, build_prompt
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def show_hits(hits):
+def show_hits(hits, criterion):
     for i, h in enumerate(hits, 1):
-        print(f'  [{i}] {h.author} - «{h.title}»  puntaje={h.score:.2f}  ({len(h.text.split()):,} palabras)')
+        loglik = f'loglik={h.score:.4f}  ' if criterion == 'loglik' else ''
+        print(f'  [{i}] {h.author} - «{h.title}»  {loglik}familiaridad={h.familiarity:.2f}  '
+              f'certeza={h.certainty:.4f}  ({len(h.text.split()):,} palabras)')
 
 
 def main():
@@ -60,7 +62,7 @@ def main():
     def run(query):
         hits = store.retrieve_works(encoder.encode(query), args.top_works, texts)
         print('\nRecuperación (EAM):')
-        show_hits(hits)
+        show_hits(hits, cfg['criterion'])
         if args.no_llm:
             print('\nPrompt aumentado:\n' + build_prompt(query, hits))
             return
