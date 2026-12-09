@@ -1,6 +1,7 @@
 # Entorno eamrag para macOS (Python 3.11). Sin CUDA: corre en CPU.
 #   conda create -n eamrag python=3.11
 #   pip install -r requirements-macos.txt
+#   pip install --no-deps chonkie==1.7.0
 # PyTorch dejó de publicar wheels para macOS Intel (x86_64) después de la 2.2.2,
 # y esa versión está compilada contra NumPy 1.x; por eso numpy<2 y pandas<3.
 # En Apple Silicon (arm64) también funciona; ahí se puede quitar el pin de torch.
@@ -11,7 +12,16 @@ transformers>=4.44,<5
 sentencepiece
 protobuf
 tqdm
+# RAG con LLM (rag.py, generator.py, config.py)
 openai
 python-dotenv
-# Sólo para make_pdf.py (documentación en PDF).
+# Troceo con chonkie (chunking.py). chonkie 1.7.0 pide numpy>=2, así que se instala
+# con --no-deps (ver arriba) y aquí van sus demás dependencias.
+# jsonschema es necesario para las recetas en español (from_recipe(lang='es')).
+chonkie-core>=0.10.2
+tokie>=0.0.10
+tenacity>=8.0.0
+httpx>=0.28.1
+jsonschema
+# PDFs (make_familiarity_pdf.py, make_familiarity_chunkers_pdf.py)
 reportlab

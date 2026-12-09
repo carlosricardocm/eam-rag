@@ -1,4 +1,4 @@
-# Augmentation + generación: añade los fragmentos recuperados a la consulta
+# Augmentation + generación: añade el texto de las obras recuperadas por la EAM a la consulta
 # y pide la respuesta a un modelo de OpenAI.
 #
 # La API key y el modelo se leen del archivo .env de la raíz del proyecto
