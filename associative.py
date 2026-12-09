@@ -9,6 +9,7 @@
 #   - register      : abstracción R <- R + r_io (cuenta cada valor registrado en su celda)
 #   - familiarity   : sum_j log(W_j + eps),     W_j = sum_i R[i, j] G(i, v_j) M / N_k
 #   - log_likelihood: mean_j log(sum_i R[i, j] G(i, v_j) / N_k + eps)
+#   - certainty     : c_j = 1 - e_j / log2(m), e_j la entropía de la columna j (no depende del cue)
 #
 # G es una gaussiana de ancho sigma * m centrada en el valor v_j del cue en el rasgo j, N_k los
 # vectores registrados en la memoria k y M el máximo de N_k entre las memorias.
@@ -68,6 +69,21 @@ class MemoryBank:
         weight = np.divide(M, self.counts.astype(np.float64), out=np.zeros(self.K),
                            where=self.counts != 0)                                   # (K,)
         return np.log(self._w(cue) * weight[:, None] + eps).sum(axis=1)
+
+    def certainty(self):
+        """Certeza de cada rasgo de cada memoria: (K, n).
+
+          p[i, j] = R[i, j] / sum_i R[i, j]
+          e_j     = -sum_i p[i, j] log2 p[i, j]
+          c_j     = 1 - e_j / log2(m)
+        1 = todos los registros en un valor; 0 = repartidos parejo entre los m valores."""
+        rel = self.relation.astype(np.float64)
+        denominator = rel.sum(axis=1, keepdims=True)
+        p = np.divide(rel, denominator, out=np.zeros_like(rel), where=(denominator != 0))
+        log_p = np.log2(np.where(p == 0.0, 1.0, p))
+        e = -np.sum(p * log_p, axis=1)
+        max_e = np.log2(self.m)
+        return 1.0 - (e / max_e)
 
     def log_likelihood(self, cue, eps=0.01):
         """mean_j log(sum_i R[i, j] G(i, v_j) / N_k + eps) para cada memoria: (K,).

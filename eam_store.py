@@ -31,7 +31,9 @@ class Hit:
     author: str
     title: str
     text: str
-    score: float
+    score: float        # puntaje del criterio con que se ordenó
+    familiarity: float  # familiaridad de la pregunta en la memoria de la obra
+    certainty: float    # certeza media de la memoria (promedio de c_j sobre los rasgos)
 
 
 class Quantizer:
@@ -65,6 +67,14 @@ class EAMStore:
         for w, ids in self.chunks_of.items():
             self.bank.register(w, codes[ids])
         self.duplicates = {}
+        self._certainty = None
+
+    @property
+    def certainty(self):
+        """Certeza media de cada memoria: (K,). Las memorias no cambian tras construirse."""
+        if self._certainty is None:
+            self._certainty = self.bank.certainty().mean(axis=1)
+        return self._certainty
 
     @classmethod
     def build(cls, works, chunks, embeddings, m=16, criterion='familiarity', sigma=0.3, eps=0.01):
@@ -97,8 +107,11 @@ class EAMStore:
     def retrieve_works(self, query_emb, top_works: int, texts, criterion=None):
         """Para el RAG: las top_works obras distintas mejor puntuadas, con su texto íntegro
         (texts[work_id], de load_texts)."""
+        criterion = criterion or self.config['criterion']
         order, score = self.rank_works(query_emb, criterion)
-        return [Hit(w, self.works[w].author, self.works[w].title, texts[w], float(score[w]))
+        fam = score if criterion == 'familiarity' else self.scores(query_emb, 'familiarity')
+        return [Hit(w, self.works[w].author, self.works[w].title, texts[w], float(score[w]),
+                    float(fam[w]), float(self.certainty[w]))
                 for w in self.distinct_works(order, top_works)]
 
     def distinct_works(self, ranked, k: int):
